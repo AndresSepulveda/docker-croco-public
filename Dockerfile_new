@@ -1,0 +1,92 @@
+FROM ubuntu:26.04
+
+LABEL maintainer="andres.sepulveda@gmail.com"
+
+#
+# Based on Dockerfiles from
+# RSoutelino (http://github.com/metocean/docker-roms-public)
+# Solene Le Gac (http://forum.croco-ocean.org/question/708/croco-in-a-docker-container/#709)
+#
+
+# Avoid interactive prompts (e.g. tzdata) during apt-get
+ARG DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update \
+ && apt-get upgrade -y \
+ && apt-get install -y \
+        gfortran make \
+        libopenmpi-dev libhdf5-openmpi-dev \
+        libnetcdf-dev libnetcdff-dev netcdf-bin nco \
+        bc git curl wget unzip bzip2 ca-certificates \
+        sudo vim \
+        octave octave-netcdf \
+ && apt-get clean -y \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN useradd -m croco && echo "croco:croco" | chpasswd && adduser croco sudo
+
+#
+# micromamba (installed as root, environments owned by croco)
+#
+RUN curl -Ls https://micro.mamba.pm/api/micromamba/linux-64/latest \
+    | tar -xj -C /usr/local bin/micromamba \
+ && mkdir -p /opt/micromamba && chown croco:croco /opt/micromamba
+ENV MAMBA_ROOT_PREFIX=/opt/micromamba
+
+USER croco
+WORKDIR /home/croco/
+
+#
+# CROCO model code
+# (download, unzip and delete in ONE step, so the zip is not kept in the image)
+#
+RUN wget -q https://gitlab.inria.fr/croco-ocean/croco/-/archive/v2.1.3/croco-v2.1.3.zip \
+ && unzip -q croco-v2.1.3.zip \
+ && rm croco-v2.1.3.zip
+
+#
+# Matlab tools
+#
+RUN wget -q https://gitlab.inria.fr/croco-ocean/croco_tools/-/archive/v2.1.1/croco_tools-v2.1.1.zip \
+ && unzip -q croco_tools-v2.1.1.zip \
+ && rm croco_tools-v2.1.1.zip
+
+#
+# Python tools
+#
+RUN wget -q https://gitlab.inria.fr/croco-ocean/croco_pytools/-/archive/v2.0.6/croco_pytools-v2.0.6.zip \
+ && unzip -q croco_pytools-v2.0.6.zip \
+ && rm croco_pytools-v2.0.6.zip
+
+#
+# Octave tools
+#
+RUN wget -q https://github.com/AndresSepulveda/croco_octtools-v2.1.0/archive/refs/heads/main.zip \
+ && unzip -q main.zip \
+ && rm main.zip \
+ && mv croco_octtools-v2.1.0-main croco_octtools-v2.1.0
+
+#
+# Python environment for croco_pytools
+# "activate" does not work in a Dockerfile: put the environment on PATH instead
+#
+WORKDIR /home/croco/croco_pytools-v2.0.6
+RUN micromamba create -y -n croco_pyenv -f env.yml -c conda-forge \
+ && micromamba clean -a -y
+ENV PATH=/opt/micromamba/envs/croco_pyenv/bin:$PATH
+
+WORKDIR /home/croco/croco_pytools-v2.0.6/Modules/tools_fort_routines
+RUN make clean && make
+
+#
+# All external datasets (8.9GB)
+# Streamed straight into tar: the .tar.gz is never written to disk,
+# and everything happens in ONE layer so the data is stored only once.
+#
+WORKDIR /home/croco/croco_tools-v2.1.1
+RUN wget -qO- https://data-croco.ifremer.fr/DATASETS/DATASETS_CROCOTOOLS.tar.gz \
+    | tar -xz \
+ && mv DATASETS_CROCOTOOLS/* . \
+ && rm -rf DATASETS_CROCOTOOLS
+
+WORKDIR /home/croco/
