@@ -66,8 +66,9 @@ RUN unzip main.zip
 RUN rm main.zip
 RUN mv croco_octtools-v2.1.0-main croco_octtools-v2.1.0
 
-RUN "${SHELL}" <(curl -L micro.mamba.pm/install.sh)
-RUN micromamba self-update
+RUN curl -Ls https://micro.mamba.pm/api/micromamba/linux-64/latest \
+    | tar -xj -C /usr/local bin/micromamba
+ENV MAMBA_ROOT_PREFIX=/opt/micromamba
 WORKDIR /home/croco/croco_pytools-v2.0.6
 RUN micromamba create -f env/environment_tools.yml  -c conda-forge
 RUN micromamba activate croco_pyenv
