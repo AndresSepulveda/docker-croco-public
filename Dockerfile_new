@@ -83,10 +83,10 @@ RUN make clean && make
 # Streamed straight into tar: the .tar.gz is never written to disk,
 # and everything happens in ONE layer so the data is stored only once.
 #
-WORKDIR /home/croco/croco_tools-v2.1.1
-RUN wget -qO- https://data-croco.ifremer.fr/DATASETS/DATASETS_CROCOTOOLS.tar.gz \
-    | tar -xz \
- && mv DATASETS_CROCOTOOLS/* . \
- && rm -rf DATASETS_CROCOTOOLS
+#WORKDIR /home/croco/croco_tools-v2.1.1
+#RUN wget -qO- https://data-croco.ifremer.fr/DATASETS/DATASETS_CROCOTOOLS.tar.gz \
+#    | tar -xz \
+# && mv DATASETS_CROCOTOOLS/* . \
+# && rm -rf DATASETS_CROCOTOOLS
 
 WORKDIR /home/croco/
