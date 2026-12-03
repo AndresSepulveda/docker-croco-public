@@ -1,5 +1,4 @@
-FROM ubuntu:24.04
-# FROM debian:10-slim
+FROM ubuntu:26.04-1
 
 LABEL maintainer="andres.sepulveda@gmail.com"
 
@@ -37,34 +36,49 @@ RUN chown -R croco:croco /home/croco
 
 USER croco
 WORKDIR /home/croco/
-RUN wget https://gitlab.inria.fr/croco-ocean/croco/-/archive/v2.0.0/croco-v2.0.0.zip
+
+#
+# CROCO model code
+#
+RUN wget https://gitlab.inria.fr/croco-ocean/croco/-/archive/v2.1.3/croco-v2.1.3.zip
 RUN unzip croco-v2.0.0.zip
 RUN rm croco-v2.0.0.zip
 
-RUN wget https://gitlab.inria.fr/croco-ocean/croco_tools/-/archive/v2.0.0/croco_tools-v2.0.0.zip
-RUN unzip croco_tools-v2.0.0.zip
-RUN rm croco_tools-v2.0.0.zip
+#
+# Matlab tools
+#
+RUN wget https://gitlab.inria.fr/croco-ocean/croco_tools/-/archive/v2.1.1/croco_tools-v2.1.1.zip
+RUN unzip croco_tools-v2.1.1.zip
+RUN rm croco_tools-v2.1.1.zip
 
 #
 # Python tools
 #
-RUN wget https://gitlab.inria.fr/croco-ocean/croco_pytools/-/archive/v1.0.1/croco_pytools-v1.0.1.zip
-RUN unzip croco_pytools-v1.0.1.zip
-RUN rm croco_pytools-v1.0.1.zip
+RUN wget https://gitlab.inria.fr/croco-ocean/croco_pytools/-/archive/v2.0.6/croco_pytools-v2.0.6.zip
+RUN unzip croco_pytools-v2.0.6.zip
+RUN rm croco_pytools-v2.0.6.zip
+
+#
+# Octave tools
+#
+RUN wget https://github.com/AndresSepulveda/croco_octtools-v2.1.0/archive/refs/heads/main.zip
+RUN unzip main.zip
+RUN rm main.zip
+RUN mv croco_octtools-v2.1.0-main croco_octtools-v2.1.0
 
 RUN "${SHELL}" <(curl -L micro.mamba.pm/install.sh)
 RUN micromamba self-update
-WORKDIR /home/croco/croco_pytools-v1.0.1
+WORKDIR /home/croco/croco_pytools-v2.0.6
 RUN micromamba create -f env/environment_tools.yml  -c conda-forge
 RUN micromamba activate croco_pyenv
-WORKDIR /home/croco/croco_pytools-v1.0.1/Modules/tools_fort_routines
+WORKDIR /home/croco/croco_pytools-v2.0.6/Modules/tools_fort_routines
 RUN make clean
 RUN make
 
 #
 # All external datasets (8.9GB)
 #
-WORKDIR /home/croco/croco_tools-v2.0.0
+WORKDIR /home/croco/croco_tools-v2.1.1
 RUN wget https://data-croco.ifremer.fr/DATASETS/DATASETS_CROCOTOOLS.tar.gz
 RUN gzip -d DATASETS_CROCOTOOLS.tar.gz
 RUN tar -xvf DATASETS_CROCOTOOLS.tar
